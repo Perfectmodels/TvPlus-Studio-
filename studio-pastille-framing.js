@@ -1,5 +1,5 @@
 /* TV+ Studio — Cadrage libre de la pastille.
-   Extension autonome : ne modifie pas les autres formats, l'original ni l'export canvas. */
+   Extension autonome : partage le rendu canvas entre l’aperçu et l’export. */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
@@ -9,7 +9,7 @@
   const W = 1200;
   const defaults = () => ({
     fit: 'cover', width: 100, height: 100, x: 50, y: 50,
-    rotation: 0, flipX: false, flipY: false, opacity: 100, guides: true
+    rotation: 0, flipX: false, flipY: false, opacity: 100, feather: null, guides: true
   });
   let framing = defaults();
   const clamp = (v, min, max) => Math.min(max, Math.max(min, Number(v) || 0));
@@ -60,6 +60,8 @@
           '<button type="button" data-frame="center">Centré</button>',
           '<button type="button" data-frame="portrait">Portrait</button>',
         '</div>',
+        '<div class="pf-line"><label for="pfFeather">Contour progressif <output id="pfFeatherText">4 %</output></label>',
+          '<input id="pfFeather" type="range" min="0" max="12" step="1" value="4"></div>',
       '</div></details>',
       '<details class="pf-sub"><summary>Rotation et transformations</summary><div class="pf-sub-body">',
         '<div class="pf-line"><label for="pfRotation">Rotation <output id="pfRotationText">0°</output></label>',
@@ -118,6 +120,34 @@
   shell.appendChild(guide);
   const nativeBackdrop = drawBackdrop;
 
+  const photoLayer = document.createElement('canvas').getContext('2d');
+  const maskLayer = document.createElement('canvas').getContext('2d');
+  for (const layer of [photoLayer, maskLayer]) {
+    layer.canvas.width = layer.canvas.height = W;
+  }
+
+  function featherStrength() {
+    const fullBleed = framing.width === 100 && framing.height === 100 && framing.fit === 'cover';
+    return clamp(framing.feather ?? (fullBleed ? 0 : 4), 0, 12);
+  }
+
+  function paintFeatherMask(frame, feather) {
+    const steps = Math.min(48, Math.max(8, Math.ceil(feather)));
+    const radius = feather * 1.65;
+    let previousAlpha = 0;
+    for (let step = 1; step <= steps; step++) {
+      const progress = step / steps;
+      const alpha = progress * progress * (3 - 2 * progress);
+      const inset = feather * (step - 0.5) / steps;
+      maskLayer.globalAlpha = (alpha - previousAlpha) / (1 - previousAlpha);
+      maskLayer.beginPath();
+      maskLayer.roundRect(frame.x + inset, frame.y + inset,
+                          frame.w - 2 * inset, frame.h - 2 * inset, radius - inset);
+      maskLayer.fill();
+      previousAlpha = alpha;
+    }
+  }
+
   function renderPastilleBackdrop() {
     if (!editable()) return nativeBackdrop();
     const img = state.image;
@@ -134,21 +164,45 @@
     const iw = img.width * scale;
     const ih = img.height * scale;
 
-    ctx.save();
     ctx.fillStyle = '#091a31';
     ctx.fillRect(0, 0, W, W);
-    ctx.beginPath();
-    ctx.rect(f.x, f.y, f.w, f.h);
-    ctx.clip();
-    ctx.globalAlpha = framing.opacity / 100;
-    ctx.translate(f.x + f.w / 2 + (Number(state.dx) || 0),
-                  f.y + f.h / 2 + (Number(state.dy) || 0));
-    ctx.rotate(a);
-    ctx.scale(framing.flipX ? -1 : 1, framing.flipY ? -1 : 1);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, -iw / 2, -ih / 2, iw, ih);
-    ctx.restore();
+
+    const feather = Math.min(f.w, f.h) * featherStrength() / 100;
+    if (!feather) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(f.x, f.y, f.w, f.h);
+      ctx.clip();
+      ctx.globalAlpha = framing.opacity / 100;
+      drawPhoto(ctx);
+      ctx.restore();
+    } else {
+      photoLayer.clearRect(0, 0, W, W);
+      drawPhoto(photoLayer);
+      maskLayer.clearRect(0, 0, W, W);
+      maskLayer.save();
+      paintFeatherMask(f, feather);
+      maskLayer.restore();
+      photoLayer.globalCompositeOperation = 'destination-in';
+      photoLayer.drawImage(maskLayer.canvas, 0, 0);
+      photoLayer.globalCompositeOperation = 'source-over';
+      ctx.save();
+      ctx.globalAlpha = framing.opacity / 100;
+      ctx.drawImage(photoLayer.canvas, 0, 0);
+      ctx.restore();
+    }
+
+    function drawPhoto(target) {
+      target.save();
+      target.translate(f.x + f.w / 2 + (Number(state.dx) || 0),
+                       f.y + f.h / 2 + (Number(state.dy) || 0));
+      target.rotate(a);
+      target.scale(framing.flipX ? -1 : 1, framing.flipY ? -1 : 1);
+      target.imageSmoothingEnabled = true;
+      target.imageSmoothingQuality = 'high';
+      target.drawImage(img, -iw / 2, -ih / 2, iw, ih);
+      target.restore();
+    }
 
     if(state.posterGradient){paintPosterGradient(ctx,W,W);return;}
     // Preserve the same TV+ dark-blue treatment; titles, logo and footer render afterwards.
@@ -183,7 +237,7 @@
   function setOutput(id, value) {
     const input = $(id), out = $(id + 'Text');
     if (input && String(input.value) !== String(value)) input.value = String(value);
-    if (out) out.textContent = String(value) + (id === 'pfRotation' ? '°' : '%');
+    if (out) out.textContent = String(value) + (id === 'pfRotation' ? '°' : ' %');
   }
   function sync() {
     panel.hidden = !active();
@@ -205,7 +259,7 @@
     for (const [id, v] of [
       ['pfWidth', framing.width], ['pfHeight', framing.height],
       ['pfX', framing.x], ['pfY', framing.y],
-      ['pfRotation', framing.rotation], ['pfOpacity', framing.opacity]
+      ['pfRotation', framing.rotation], ['pfOpacity', framing.opacity], ['pfFeather', featherStrength()]
     ]) setOutput(id, v);
     $('pfXText').textContent = framing.x === 50 ? 'Centre' : framing.x + ' %';
     $('pfYText').textContent = framing.y === 50 ? 'Centre' : framing.y + ' %';
@@ -248,7 +302,7 @@
   });
   for (const [id, prop] of [
     ['pfWidth','width'], ['pfHeight','height'], ['pfX','x'], ['pfY','y'],
-    ['pfRotation','rotation'], ['pfOpacity','opacity']
+    ['pfRotation','rotation'], ['pfOpacity','opacity'], ['pfFeather','feather']
   ]) {
     $(id).addEventListener('input', e => {
       framing[prop] = Number(e.target.value);
