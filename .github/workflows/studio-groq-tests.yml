@@ -1,11 +1,27 @@
-name: Studio Groq checks
+name: TV+ Studio checks
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'production-*.js'
+      - 'production-*.css'
+      - 'productions.html'
+      - 'productions.css'
+      - 'index.html'
+      - 'studio-*.js'
+      - 'tests/*.test.cjs'
+      - '.github/workflows/studio-groq-tests.yml'
   pull_request:
     paths:
-      - 'api/editorial-ai.js'
-      - 'studio-*.js'
+      - 'api/**'
+      - 'production-*.js'
+      - 'production-*.css'
+      - 'productions.html'
+      - 'productions.css'
       - 'index.html'
-      - 'tests/groq-editorial.test.cjs'
+      - 'studio-*.js'
+      - 'tests/*.test.cjs'
       - '.github/workflows/studio-groq-tests.yml'
   workflow_dispatch:
 permissions:
@@ -18,12 +34,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check scripts
+      - name: Check JavaScript syntax
         run: |
-          node --check api/editorial-ai.js
-          node --check studio-groq-editorial.js
-          node --check studio-ai-everywhere.js
-          node --check studio-reportage-titles.js
-          node --check studio-auto-article.js
-      - name: Test editorial routing with mocked Groq
-        run: node --test tests/groq-editorial.test.cjs
+          for file in api/*.js production-*.js studio-*.js; do
+            node --check "$file"
+          done
+      - name: Test production hub routing and storage
+        run: node --test tests/*.test.cjs
