@@ -9,23 +9,28 @@ const index = read('index.html');
 const productions = read('productions.html');
 
 test('the editor uses relative local assets so it works below a GitHub Pages project path', () => {
-  const absoluteLocalAssets = [...index.matchAll(/\\b(?:src|href)=["']\\/(?!\\/)[^"']+["']/g)].map(match => match[0]);
+  const absoluteLocalAssets = ['src="/', 'href="/'].filter(marker => index.includes(marker));
   assert.deepEqual(absoluteLocalAssets, []);
 });
 
 test('the GitHub Pages editor and production hub redirect to the Vercel app', () => {
+  const requiredFragments = [
+    'perfectmodels.github.io',
+    '/TvPlus-Studio-',
+    'tvplusstudio-gray.vercel.app',
+    'location.replace',
+    'location.search',
+    'location.hash'
+  ];
   for (const [name, html] of [['index.html', index], ['productions.html', productions]]) {
-    assert.match(html, /perfectmodels\\.github\\.io/, name);
-    assert.match(html, /TvPlus-Studio-/, name);
-    assert.match(html, /tvplusstudio-gray\\.vercel\\.app/, name);
-    assert.match(html, /location\\.replace/, name);
-    assert.match(html, /location\\.search/, name);
-    assert.match(html, /location\\.hash/, name);
+    for (const fragment of requiredFragments) {
+      assert.ok(html.includes(fragment), name + ' is missing ' + fragment);
+    }
   }
 });
 
 test('the production hub loads its own resources with relative paths', () => {
-  assert.match(productions, /href="productions\\.css"/);
-  assert.match(productions, /src="production-store\\.js"/);
-  assert.match(productions, /src="production-home\\.js"/);
+  assert.ok(productions.includes('href="productions.css"'));
+  assert.ok(productions.includes('src="production-store.js"'));
+  assert.ok(productions.includes('src="production-home.js"'));
 });
