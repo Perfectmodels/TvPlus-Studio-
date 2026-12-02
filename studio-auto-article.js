@@ -60,14 +60,14 @@ button.addEventListener("click",async event=>{
  const stillCurrent=()=>mode.value==="lire"&&normalize(input.value)===url;
  try{
   notify("1/2 · Récupération de l’article…");
-  const response=await fetch("/api/article?url="+encodeURIComponent(url),{cache:"no-store"}),article=await response.json().catch(()=>({}));
+  const response=await fetch(window.tvplusApiUrl("/api/article?url="+encodeURIComponent(url)),{cache:"no-store"}),article=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(article.error||"Article introuvable.");
   if(!article.title||!article.body||article.body.length<110)throw Error("Le contenu de cet article est insuffisant.");
   if(!stillCurrent())return;
   let shareUrl=officialShort(url)?url:(article.url||url),shortNote="";
   if(!officialShort(shareUrl)){
-   try{const health=await fetch("/api/shorten",{cache:"no-store"}).then(r=>r.json());if(health.configured){
-    const r=await fetch("/api/shorten",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({destination:article.url||url,title:article.title})});
+   try{const health=await fetch(window.tvplusApiUrl("/api/shorten"),{cache:"no-store"}).then(r=>r.json());if(health.configured){
+    const r=await fetch(window.tvplusApiUrl("/api/shorten"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({destination:article.url||url,title:article.title})});
     const data=await r.json();if(r.ok&&/^https:\/\/l\.tvplusafrique\.com\/[\w-]+\/?$/.test(data.shortUrl||""))shareUrl=data.shortUrl;else shortNote=" Lien original conservé.";
    }else shortNote=" Lien original conservé.";}catch(_){shortNote=" Lien original conservé.";}
   }
@@ -78,7 +78,7 @@ button.addEventListener("click",async event=>{
   source.textContent="Article importé : "+article.title;
   notify("2/2 · Génération avec Groq…");
   try{
-   const r=await fetch("/api/editorial-ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task:"legende",format:"lire",title:article.title.slice(0,500),article:article.body.slice(0,12000),tone:"journalistique",language:"fr"})});
+   const r=await fetch(window.tvplusApiUrl("/api/editorial-ai"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task:"legende",format:"lire",title:article.title.slice(0,500),article:article.body.slice(0,12000),tone:"journalistique",language:"fr"})});
    const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||"Groq indisponible.");
    if(!safeTitle(data.result?.title))throw Error("Titre Groq trop long ou manquant.");
    if(!stillCurrent())return;

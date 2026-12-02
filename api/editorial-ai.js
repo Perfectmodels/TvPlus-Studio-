@@ -1,4 +1,5 @@
 'use strict';
+const { applyCors, isPagesOrigin } = require('../lib/cors');
 // Server-side only. No editorial access code, no key in the browser.
 const TASKS={
  correction:"Corriger orthographe, accords, grammaire et ponctuation sans changer les faits.",
@@ -77,13 +78,16 @@ function parse(out,task){
  }catch(_){return null}
 }
 module.exports=async function handler(req,res){
+ if (applyCors(req,res)) return;
  if(req.method==="GET")return send(res,200,{configured:Boolean(process.env.GROQ_API_KEY),provider:"Groq",supported:Object.keys(TASKS),requiresExtraAccessCode:false});
  if(req.method!=="POST"){res.setHeader("Allow","GET, POST");return send(res,405,{error:"Méthode non autorisée"})}
  let same=false;try{
   const u=new URL(String(req.headers.origin||""));
   same=u.host===req.headers.host&&(u.protocol==="https:"||(u.protocol==="http:"&&["localhost","127.0.0.1"].includes(u.hostname)));
  }catch(_){}
- if(!same||["cross-site","same-site"].includes(String(req.headers["sec-fetch-site"]||"")))return send(res,403,{error:"Requête non autorisée."});
+ const pagesOrigin=isPagesOrigin(req);
+ const fetchSite=String(req.headers["sec-fetch-site"]||"");
+ if((!same&&!pagesOrigin)||(["cross-site","same-site"].includes(fetchSite)&&!pagesOrigin))return send(res,403,{error:"Requête non autorisée."});
  if(!String(req.headers["content-type"]||"").startsWith("application/json"))return send(res,415,{error:"JSON nécessaire."});
 
  if(!permit(req))return send(res,429,{error:"TV+ Studio a atteint sa limite locale de 20 demandes IA par heure pour cette connexion. Réessayez plus tard.",code:"STUDIO_RATE_LIMIT"});

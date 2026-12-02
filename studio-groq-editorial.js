@@ -97,7 +97,7 @@ async function run(name,automatic=false){
  busy=true;const b=$("tvplusAIRun");b.disabled=true;
  stat.textContent="Analyse rédactionnelle en cours…";
  try{
-  const res=await fetch("/api/editorial-ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input),cache:"no-store"});
+  const res=await fetch(window.tvplusApiUrl("/api/editorial-ai"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input),cache:"no-store"});
   const data=await res.json().catch(()=>({}));
   if(!res.ok)throw Error(data.error||"Erreur Groq.");
   if(kind.value!==input.format){stat.textContent="Le format a changé durant l’analyse. Relancez la génération.";return;}
@@ -131,7 +131,7 @@ kind.addEventListener("change",()=>{lastSuggestionFormat=null;choices.replaceChi
 panel.addEventListener("toggle",async()=>{
  if(!panel.open)return;
  const target=$("tvplusAIConnection");
- try{const r=await fetch("/api/editorial-ai",{cache:"no-store"});const x=await r.json();
+ try{const r=await fetch(window.tvplusApiUrl("/api/editorial-ai"),{cache:"no-store"});const x=await r.json();
   target.textContent=x.configured?"Groq est configuré côté serveur.":"La clé GROQ_API_KEY manque sur Vercel.";
  }catch(_){target.textContent="Service Groq indisponible; les outils locaux restent accessibles."}
 });

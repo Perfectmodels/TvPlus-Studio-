@@ -4,19 +4,12 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta content="#0d1423" name="theme-color"/>
-<title>TV+ Studio · Création</title>
 <script>
-(() => {
-  const prefix = '/TvPlus-Studio-';
-  if (location.hostname !== 'perfectmodels.github.io' || !location.pathname.startsWith(prefix)) return;
-  const path = location.pathname.slice(prefix.length) || '/';
-  if (!['/', '/index.html', '/productions.html'].includes(path)) return;
-  const destination = new URL(path === '/index.html' ? '/' : path, 'https://tvplusstudio-gray.vercel.app');
-  destination.search = location.search;
-  destination.hash = location.hash;
-  location.replace(destination.href);
-})();
+window.tvplusApiUrl = path => (location.hostname === 'perfectmodels.github.io'
+  ? 'https://tvplusstudio-gray.vercel.app'
+  : '') + path;
 </script>
+<title>TV+ Studio · Création</title>
 <script>if(window.top===window.self && !location.search && !location.hash) location.replace('productions.html');</script>
 <script src="production-store.js"></script>
 <link rel="stylesheet" href="production-editor.css">

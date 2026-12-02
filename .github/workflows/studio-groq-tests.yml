@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'api/**'
+      - 'lib/*.js'
       - 'production-*.js'
       - 'production-*.css'
       - 'productions.html'
@@ -15,6 +16,7 @@ on:
   pull_request:
     paths:
       - 'api/**'
+      - 'lib/*.js'
       - 'production-*.js'
       - 'production-*.css'
       - 'productions.html'
@@ -36,7 +38,7 @@ jobs:
           node-version: '22'
       - name: Check JavaScript syntax
         run: |
-          for file in api/*.js production-*.js studio-*.js; do
+          for file in api/*.js lib/*.js production-*.js studio-*.js; do
             node --check "$file"
           done
       - name: Test production hub routing and storage

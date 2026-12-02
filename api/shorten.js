@@ -1,4 +1,5 @@
 // TV+ Studio — Rebrandly serverless proxy.
+const { applyCors, isPagesOrigin } = require('../lib/cors');
 // Only REBRANDLY_API_KEY must be configured in Vercel. No credential is shipped to the browser.
 // The shortener is limited to first-party TV+ article URLs and protects the API key.
 // No authentication is implemented: deploy on a trusted network or add identity-based auth before broad public access.
@@ -53,6 +54,7 @@ async function domainId(){
  return match.id;
 }
 module.exports=async function handler(req,res){
+ if (applyCors(req,res)) return;
  if(req.method==='GET'){
   return send(res,200,{configured:Boolean(process.env.REBRANDLY_API_KEY),domain:DOMAIN});
  }
@@ -64,16 +66,19 @@ module.exports=async function handler(req,res){
  if(!origin || !req.headers.host){
   return send(res,403,{error:'Requête non autorisée'});
  }
- try{
-  if(new URL(origin).host!==req.headers.host)return send(res,403,{error:'Requête non autorisée'});
- }catch(_){return send(res,403,{error:'Requête non autorisée'});}
+ const pagesOrigin=isPagesOrigin(req);
+ if(!pagesOrigin){
+  try{
+   if(new URL(origin).host!==req.headers.host)return send(res,403,{error:'Requête non autorisée'});
+  }catch(_){return send(res,403,{error:'Requête non autorisée'});}
+ }
  if(!process.env.REBRANDLY_API_KEY){
   return send(res,503,{error:"La clé Rebrandly doit être ajoutée aux variables d’environnement Vercel."});
  }
  // Cross-site scripts cannot create links. This is an abuse-reduction measure,
  // not a substitute for private access or authenticated editors.
  const fetchSite=String(req.headers['sec-fetch-site']||'');
- if(fetchSite && fetchSite!=='same-origin')return send(res,403,{error:'Requête non autorisée'});
+ if(fetchSite && fetchSite!=='same-origin' && !pagesOrigin)return send(res,403,{error:'Requête non autorisée'});
  if(!String(req.headers['content-type']||'').toLowerCase().startsWith('application/json')){
   return send(res,415,{error:'Contenu JSON requis'});
  }

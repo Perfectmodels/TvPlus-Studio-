@@ -1,4 +1,5 @@
 'use strict';
+const { applyCors, isPagesOrigin } = require('../lib/cors');
 // Fetch and extract only public TV+ Afrique articles. No arbitrary external URL.
 const allowed=new Set(["www.tvplusafrique.com","tvplusafrique.com","l.tvplusafrique.com"]);
 const counters=new Map();
@@ -121,10 +122,12 @@ async function get(url){
  throw Object.assign(Error("Trop de redirections."),{status:400});
 }
 module.exports=async function handler(req,res){
+ if (applyCors(req,res)) return;
  if(req.method!=="GET"){res.setHeader("Allow","GET");return respond(res,405,{error:"Méthode non autorisée"})}
- if(["cross-site","same-site"].includes(req.headers["sec-fetch-site"]||""))return respond(res,403,{error:"Accès non autorisé."});
+ const pagesOrigin=isPagesOrigin(req);
+ if(["cross-site","same-site"].includes(String(req.headers["sec-fetch-site"]||""))&&!pagesOrigin)return respond(res,403,{error:"Accès non autorisé."});
  const origin=req.headers.origin;
- if(origin){try{if(new URL(origin).host!==req.headers.host)return respond(res,403,{error:"Origine refusée"})}catch(_){return respond(res,403,{error:"Origine refusée"})}}
+ if(origin&&!pagesOrigin){try{if(new URL(origin).host!==req.headers.host)return respond(res,403,{error:"Origine refusée"})}catch(_){return respond(res,403,{error:"Origine refusée"})}}
  const ip=String(req.headers["x-forwarded-for"]||"unknown").split(",")[0].trim();
  const now=Date.now();
  let b=counters.get(ip);if(!b||b.exp<now){b={count:0,exp:now+900000};counters.set(ip,b)}

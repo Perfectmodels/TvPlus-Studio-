@@ -96,7 +96,7 @@ $('aiUniversalRun').addEventListener('click',async()=>{
   const requestFormat=format();
   const req={task:name,title,article:(body+(extra?'\nContexte communiqué par le journaliste : '+extra:'')).slice(0,12000),format:requestFormat,tone:'journalistique',language:'fr'};
   if(photo)req.image=photo;
-  const r=await fetch('/api/editorial-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(req),cache:'no-store'});
+  const r=await fetch(window.tvplusApiUrl('/api/editorial-ai'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(req),cache:'no-store'});
   const payload=await r.json().catch(()=>({}));if(!r.ok)throw Error(payload.error||'Erreur Groq.');
   const data=payload.result;
    if(format()!==requestFormat){stat.textContent='Le format a changé pendant la génération. Relancez pour le format actif.';return;}

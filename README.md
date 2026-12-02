@@ -1,6 +1,6 @@
 # TV+ Studio — générateur d'affiches TV+ Afrique
 
-Interface web responsive pour l'équipe éditoriale TV+ Afrique. Production : [tvplusstudio-gray.vercel.app](https://tvplusstudio-gray.vercel.app). Le lien GitHub Pages du projet redirige vers cette instance, qui héberge également les fonctions serveur `/api` nécessaires aux assistants Groq et à l'importation des articles.
+Interface web responsive pour l'équipe éditoriale TV+ Afrique. L'interface et les brouillons restent sur [GitHub Pages](https://perfectmodels.github.io/TvPlus-Studio-/productions.html), afin de conserver les données IndexedDB du navigateur. Les fonctions serveur `/api` (assistants Groq, importation d'articles et liens courts) sont hébergées sur Vercel et appelées depuis GitHub Pages avec un accès CORS limité à l'origine officielle du projet.
 
 ## Catégories officielles TV+ Afrique
 

@@ -36,7 +36,7 @@ async function generate(action){
  const turn=++request;busy=true;choices.replaceChildren();status.textContent="Groq analyse votre contenu…";for(const b of titleActions.querySelectorAll("button"))b.disabled=true;
  try{
   const task=taskFor(m,action);
-  const r=await fetch("/api/editorial-ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task,title:original.slice(0,500),article:source.slice(0,12000),format:m==="caalors"?"caalors":m,tone:"journalistique",language:"fr"})});
+  const r=await fetch(window.tvplusApiUrl("/api/editorial-ai"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task,title:original.slice(0,500),article:source.slice(0,12000),format:m==="caalors"?"caalors":m,tone:"journalistique",language:"fr"})});
   const data=await r.json().catch(()=>({}));if(turn!==request||m!==format())return;
   if(!r.ok)throw Error(data.error||"Groq indisponible.");
   if(currentTitle()!==original||contextText.value.trim()!==facts){status.textContent="Le sujet a changé. Relancez la génération.";return;}
@@ -201,7 +201,7 @@ if(videoTitle){
   const original=videoTitle.value.trim(),mode=$("vsMode")?.value||"reportage";
   if(!original){note.textContent="Saisissez les faits ou un premier titre.";return;}
   run.disabled=true;results.replaceChildren();note.textContent="Génération…";
-  try{const response=await fetch("/api/editorial-ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task:mode==="verbatim"?"citation":"titre_affiche",title:original.slice(0,500),article:original,format:mode==="reportage"?"reportage":mode,tone:"journalistique",language:"fr"})});const data=await response.json();if(!response.ok)throw Error(data.error||"Groq indisponible.");
+  try{const response=await fetch(window.tvplusApiUrl("/api/editorial-ai"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task:mode==="verbatim"?"citation":"titre_affiche",title:original.slice(0,500),article:original,format:mode==="reportage"?"reportage":mode,tone:"journalistique",language:"fr"})});const data=await response.json();if(!response.ok)throw Error(data.error||"Groq indisponible.");
   if(videoTitle.value.trim()!==original||$("vsMode")?.value!==mode){note.textContent="Le sujet a changé. Relancez.";return;}
   const values=mode==="verbatim"?[data.result.text||data.result.title]:[data.result.title,...(data.result.options||[])];for(const v of [...new Set(values.filter(Boolean))].slice(0,5))results.append(button(v,()=>{if(videoTitle.value.trim()!==original||$("vsMode")?.value!==mode)return;videoTitle.value=v;videoTitle.dispatchEvent(new Event("input",{bubbles:true}));videoTitle.dispatchEvent(new Event("change",{bubbles:true}));results.replaceChildren();note.textContent="Titre vidéo appliqué.";}));note.textContent="Choisissez le titre à utiliser.";
   }catch(e){note.textContent=e.message||"Génération impossible.";}finally{run.disabled=false;}
