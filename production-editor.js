@@ -39,6 +39,11 @@ document.addEventListener('studio-drafts-ready', async event => {
     });
     title();
     const dlg=$('videoStudio');let initialized=false, opening=false,writeTimer;
+    if(!videoOnly)document.querySelector('.mode-switch')?.addEventListener('click',e=>{
+      const selected=e.target.closest('.mode-btn')?.id.replace(/Btn$/,'');
+      if(!selected||!P.formats[selected]||state.mode!==selected)return;
+      patch({format:selected}).then(title).catch(P.report);
+    });
     const saveVideo=()=>initialized?patch({video:ProductionVideo.snapshot()}):Promise.resolve();
     function queueVideo(){if(!initialized)return;clearTimeout(writeTimer);writeTimer=setTimeout(()=>saveVideo().catch(P.report),180);}
     for(const ev of ['input','change','pointerup','click'])dlg.addEventListener(ev,queueVideo);
@@ -58,7 +63,7 @@ document.addEventListener('studio-drafts-ready', async event => {
           if(asset && !project.videoAsset)await patch({videoAsset:asset.id});
           initialized=true;
         }
-        $('vsMode').closest('label').hidden=true;ProductionVideo.open();markView('video');await patch({view:'video'});
+        $('vsMode').closest('label').hidden=false;ProductionVideo.open();markView('video');await patch({view:'video'});
       }finally{opening=false;}
     }
     document.addEventListener('studio-open-video',()=>openVideo().catch(P.report));
